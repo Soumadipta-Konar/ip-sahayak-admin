@@ -235,7 +235,7 @@ class ETLIngestionPipeline:
                     except Exception as c_err:
                         logger.debug(f"[Neo4j] Constraint notice: {c_err}")
 
-                # Pre-seed Authorities, Prior Art, Forms, Herbs & Classical Texts
+                # Pre-seed Authorities, Prior Art, Forms, Core Sections, Herbs & Classical Texts
                 seed_cypher = """
                 MERGE (pad:PriorArtDatabase {id: "CSIR_TKDL"})
                   ON CREATE SET pad.name = "Traditional Knowledge Digital Library", pad.organization = "CSIR / Ministry of AYUSH"
@@ -252,14 +252,61 @@ class ETLIngestionPipeline:
                 MERGE (ct1:ClassicalText {name: "Charaka Samhita"}) ON CREATE SET ct1.schedule = "First Schedule"
                 MERGE (ct2:ClassicalText {name: "Sushruta Samhita"}) ON CREATE SET ct2.schedule = "First Schedule"
                 MERGE (ct3:ClassicalText {name: "Astanga Hridaya"}) ON CREATE SET ct3.schedule = "First Schedule"
+                MERGE (ct4:ClassicalText {name: "Ayurvedic Pharmacopoeia of India"}) ON CREATE SET ct4.schedule = "First Schedule"
+
+                MERGE (sec3p:Section {id: "in_pat_1970_sec_3_p"})
+                  ON CREATE SET sec3p.name = "Section 3(p)", sec3p.act_name = "The Patents Act, 1970", sec3p.doc_id = "in_pat_1970",
+                                sec3p.snippet = "Traditional knowledge or aggregation of known properties of traditionally known components is not patentable."
+                MERGE (sec3e:Section {id: "in_pat_1970_sec_3_e"})
+                  ON CREATE SET sec3e.name = "Section 3(e)", sec3e.act_name = "The Patents Act, 1970", sec3e.doc_id = "in_pat_1970",
+                                sec3e.snippet = "A substance obtained by a mere admixture resulting only in aggregation of properties is not patentable without synergy proof."
+                MERGE (sec3d:Section {id: "in_pat_1970_sec_3_d"})
+                  ON CREATE SET sec3d.name = "Section 3(d)", sec3d.act_name = "The Patents Act, 1970", sec3d.doc_id = "in_pat_1970",
+                                sec3d.snippet = "New form of a known substance is not patentable unless it shows enhanced therapeutic efficacy."
+                MERGE (sec6:Section {id: "in_bda_2002_sec_6"})
+                  ON CREATE SET sec6.name = "Section 6", sec6.act_name = "Biological Diversity Act, 2023", sec6.doc_id = "in_bda_2002",
+                                sec6.snippet = "Prior approval of NBA (Form III) is mandatory before applying for IPR on an Indian biological resource."
+
+                MERGE (sec3p)-[:CROSS_REFERENCES_PRIOR_ART]->(pad)
+                MERGE (sec3p)-[:ENFORCED_BY]->(ipo)
+                MERGE (sec3p)-[:MANDATES_COMPLIANCE_WITH]->(sec6)
+                MERGE (sec3e)-[:ENFORCED_BY]->(ipo)
+                MERGE (sec3d)-[:ENFORCED_BY]->(ipo)
+                MERGE (sec6)-[:REQUIRES_STATUTORY_FORM]->(f)
+                MERGE (sec6)-[:ENFORCED_BY]->(nba)
 
                 MERGE (h1:Herb {botanical_name: "Curcuma longa"}) ON CREATE SET h1.common_name = "Turmeric / Haridra"
                 MERGE (h2:Herb {botanical_name: "Azadirachta indica"}) ON CREATE SET h2.common_name = "Neem / Nimba"
                 MERGE (h3:Herb {botanical_name: "Withania somnifera"}) ON CREATE SET h3.common_name = "Ashwagandha"
+                MERGE (h4:Herb {botanical_name: "Ocimum sanctum"}) ON CREATE SET h4.common_name = "Tulsi"
+                MERGE (h5:Herb {botanical_name: "Bacopa monnieri"}) ON CREATE SET h5.common_name = "Brahmi"
+                MERGE (h6:Herb {botanical_name: "Emblica officinalis + Terminalia chebula + Terminalia bellirica"}) ON CREATE SET h6.common_name = "Triphala"
+                MERGE (h7:Herb {botanical_name: "Curcuma longa isolate"}) ON CREATE SET h7.common_name = "Curcumin"
 
                 MERGE (h1)-[:DOCUMENTED_IN]->(ct1)
+                MERGE (h1)-[:DOCUMENTED_IN]->(ct2)
                 MERGE (h2)-[:DOCUMENTED_IN]->(ct2)
+                MERGE (h2)-[:DOCUMENTED_IN]->(ct3)
                 MERGE (h3)-[:DOCUMENTED_IN]->(ct3)
+                MERGE (h4)-[:DOCUMENTED_IN]->(ct4)
+                MERGE (h5)-[:DOCUMENTED_IN]->(ct1)
+                MERGE (h6)-[:DOCUMENTED_IN]->(ct1)
+                MERGE (h7)-[:DOCUMENTED_IN]->(ct4)
+
+                MERGE (h1)-[:GOVERNED_BY]->(sec3p)
+                MERGE (h1)-[:GOVERNED_BY]->(sec3e)
+                MERGE (h1)-[:GOVERNED_BY]->(sec6)
+                MERGE (h2)-[:GOVERNED_BY]->(sec3p)
+                MERGE (h2)-[:GOVERNED_BY]->(sec6)
+                MERGE (h3)-[:GOVERNED_BY]->(sec3p)
+                MERGE (h3)-[:GOVERNED_BY]->(sec6)
+                MERGE (h4)-[:GOVERNED_BY]->(sec3p)
+                MERGE (h4)-[:GOVERNED_BY]->(sec6)
+                MERGE (h5)-[:GOVERNED_BY]->(sec3p)
+                MERGE (h5)-[:GOVERNED_BY]->(sec3e)
+                MERGE (h6)-[:GOVERNED_BY]->(sec3p)
+                MERGE (h6)-[:GOVERNED_BY]->(sec3e)
+                MERGE (h7)-[:GOVERNED_BY]->(sec3d)
                 """
                 session.run(seed_cypher)
             logger.info("[Neo4j] Schema constraints and domain seed nodes verified.")
